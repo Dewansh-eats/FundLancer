@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  # Use the same DB from base compose
+  db:
+    extends:
+      file: docker-compose.yml
+      service: db
+
+  # Disable nginx-based frontend from base compose in dev by assigning it to prod profile
+  frontend:
+    extends:
+      file: docker-compose.yml
+      service: frontend
+    profiles: ["prod"]
+
+  # Hot-reload backend: mount source and run uvicorn --reload
+  backend:
+    extends:
+      file: docker-compose.yml
+      service: backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+    env_file:
+      - backend/.env
+    ports:
+      - "8000:8000"
+
+  # Dev frontend service using Vite dev server
+  frontend-dev:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    environment:
+      # Point to backend directly in dev
+      - VITE_API_URL=http://localhost:8000
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend

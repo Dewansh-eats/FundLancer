@@ -1,0 +1,18 @@
+fastapi
+uvicorn
+sqlalchemy
+asyncpg
+pydantic
+pydantic[email]
+alembic
+passlib[bcrypt]  # hashing passwords (legacy; not used now)
+pwdlib[argon2]   # password hashing (argon2) used by app/core/passwords.py
+python-dotenv    #  .env
+greenlet
+python-jose[cryptography]  # JWT
+pydantic-settings # settings management
+python-multipart
+joblib
+numpy
+pandas
+scikit-learn

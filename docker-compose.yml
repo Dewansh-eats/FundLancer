@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: pricestack-db
+    environment:
+      POSTGRES_USER: pricestack
+      POSTGRES_PASSWORD: pricestack
+      POSTGRES_DB: pricestack
+    ports:
+        - "55432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricestack"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: pricestack-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # SQLAlchemy async URL (asyncpg driver)
+      DATABASE_URL: postgresql+asyncpg://pricestack:pricestack@db:5432/pricestack
+      # JWT/crypto defaults (override for prod)
+      JWT_ACCESS_SECRET: devsecretchangeme
+      ALGORITHM: HS256
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 60
+    ports:
+      - "8000:8000"
+    networks:
+      - appnet
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # Point frontend to same-origin proxy path served by nginx
+        VITE_API_URL: /api
+    container_name: pricestack-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    networks:
+      - appnet
+
+volumes:
+  db-data:
+
+networks:
+  appnet:
+    driver: bridge
+
